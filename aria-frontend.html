@@ -748,6 +748,25 @@
         }
 
         // ========== CHAT MESSAGES ==========
+        function formatResponse(text) {
+            // Convert markdown-style formatting to HTML for structured output
+            let html = text;
+            // Convert **bold** to <strong>
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // Convert numbered lists (1. item, 2. item)
+            html = html.replace(/^(\d+)\.\s+(.+)$/gm, '<li style="margin-left:16px; margin-bottom:4px;"><strong>$1.</strong> $2</li>');
+            // Convert bullet points (- item or • item)
+            html = html.replace(/^[-•]\s+(.+)$/gm, '<li style="margin-left:16px; margin-bottom:4px;">$1</li>');
+            // Wrap consecutive <li> items in <ol> or <ul>
+            html = html.replace(/((<li[^>]*>.*?<\/li>\s*)+)/g, '<ul style="list-style:none; padding:0; margin:8px 0;">$1</ul>');
+            // Convert line breaks to <br> (but not inside lists)
+            html = html.replace(/\n/g, '<br>');
+            // Clean up double <br> from list conversion
+            html = html.replace(/<br>\s*<ul/g, '<ul');
+            html = html.replace(/<\/ul>\s*<br>/g, '</ul>');
+            return html;
+        }
+
         function addMessage(html, sender) {
             const history = document.getElementById('chatHistory');
             const msg = document.createElement('div');
@@ -783,7 +802,7 @@
                 conversationHistory.push({ role: 'user', content: data.english_translation || text });
                 conversationHistory.push({ role: 'assistant', content: data.response_english || responseText });
 
-                let html = responseText;
+                let html = formatResponse(responseText);
                 if (data.input_language && data.input_language !== 'en') {
                     html += `<span class="lang-info">🌍 ${data.input_language.toUpperCase()}</span>`;
                 }
@@ -861,18 +880,31 @@
             } else {
                 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
                 recognition = new SpeechRecognition();
-                recognition.continuous = false;
-                recognition.interimResults = false;
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                let finalTranscript = '';
                 recognition.onresult = (event) => {
-                    const transcript = event.results[0][0].transcript;
-                    document.getElementById('chatInput').value = transcript;
-                    sendChat(true);
+                    let interim = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript + ' ';
+                        } else {
+                            interim += event.results[i][0].transcript;
+                        }
+                    }
+                    document.getElementById('chatInput').value = finalTranscript + interim;
                 };
                 recognition.onend = () => {
                     micBtn.classList.remove('recording');
                     micBtn.textContent = '🎤';
                     isRecording = false;
+                    // Send when user stops recording (if there's text)
+                    const text = document.getElementById('chatInput').value.trim();
+                    if (text) {
+                        sendChat(true);
+                    }
                 };
+                finalTranscript = '';
                 recognition.start();
                 micBtn.classList.add('recording');
                 micBtn.textContent = '⏹️';
@@ -914,7 +946,7 @@
                 const data = await response.json();
                 document.getElementById('directionsResult').innerHTML = `<div class="response-box">
                     <h3 style="color:#e94560;">📍 ${destination.charAt(0).toUpperCase() + destination.slice(1)}:</h3>
-                    <p style="margin-top:10px;">${data.response_text || data.response_english}</p>
+                    <div style="margin-top:10px;">${formatResponse(data.response_text || data.response_english)}</div>
                 </div>`;
             } catch (error) {
                 docuenecccgccrtvclelbifvbtvtbbnlbfticliuhifrbuki

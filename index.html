@@ -5,199 +5,271 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ARIA - AI Healthcare Assistant</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: #1a1a2e;
-            color: #eee;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #e2e8f0;
             min-height: 100vh;
         }
         .header {
-            background: #16213e;
-            padding: 20px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            padding: 24px 20px;
             text-align: center;
-            border-bottom: 2px solid #0f3460;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
-        .header h1 { color: #e94560; font-size: 2rem; }
-        .header p { color: #aaa; margin-top: 5px; }
+        .header h1 { color: #818cf8; font-size: 2.2rem; font-weight: 700; letter-spacing: -0.5px; }
+        .header p { color: #94a3b8; margin-top: 6px; font-size: 0.95rem; font-weight: 300; }
         .tabs {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            padding: 15px;
-            background: #16213e;
+            display: flex; justify-content: center; gap: 12px;
+            padding: 16px 20px; background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px); border-bottom: 1px solid rgba(51, 65, 85, 0.5);
         }
         .tab-btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1rem;
-            font-weight: 600;
-            background: #0f3460;
-            color: #aaa;
-            transition: all 0.3s;
+            padding: 12px 28px; border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 10px; cursor: pointer; font-size: 0.95rem; font-weight: 600;
+            background: rgba(30, 41, 59, 0.8); color: #94a3b8; transition: all 0.3s ease;
         }
-        .tab-btn.active { background: #e94560; color: white; }
-        .tab-btn:hover { background: #e94560; color: white; }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;
+            border-color: transparent; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+        .tab-btn:hover:not(.active) { background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.5); color: #c7d2fe; }
         .tab-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .tab-btn:disabled:hover { background: #0f3460; color: #aaa; }
-        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .tab-btn:disabled:hover { background: rgba(30, 41, 59, 0.8); color: #94a3b8; }
+        .container { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
         .section { display: none; }
-        .section.active { display: block; }
+        .section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .card {
-            background: #16213e;
-            border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 20px;
-            border: 1px solid #0f3460;
+            background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px);
+            border-radius: 16px; padding: 28px; margin-bottom: 24px;
+            border: 1px solid rgba(51, 65, 85, 0.5); box-shadow: 0 8px 32px rgba(0,0,0,0.2);
         }
-        .card h2 { color: #e94560; margin-bottom: 15px; font-size: 1.3rem; }
-        .input-group { display: flex; gap: 8px; align-items: center; }
+        .card h2 { color: #a5b4fc; margin-bottom: 16px; font-size: 1.4rem; font-weight: 600; }
+        .input-group { display: flex; gap: 10px; align-items: center; }
         input[type="text"] {
-            flex: 1; padding: 14px; border: 1px solid #0f3460;
-            border-radius: 8px; background: #1a1a2e; color: white; font-size: 1rem;
+            flex: 1; padding: 14px 18px; border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px; background: rgba(15, 23, 42, 0.8); color: #e2e8f0;
+            font-size: 1rem; font-family: inherit; transition: border-color 0.3s;
         }
-        input[type="text"]::placeholder { color: #666; }
+        input[type="text"]:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+        input[type="text"]::placeholder { color: #475569; }
         button {
-            padding: 14px 20px; border: none; border-radius: 8px;
-            cursor: pointer; font-size: 1rem; font-weight: 600; transition: all 0.3s;
+            padding: 14px 22px; border: none; border-radius: 10px;
+            cursor: pointer; font-size: 0.95rem; font-weight: 600;
+            font-family: inherit; transition: all 0.3s ease;
         }
-        .btn-primary { background: #e94560; color: white; }
-        .btn-primary:hover { background: #d63851; }
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4); }
         .btn-attach {
-            background: #0f3460; color: #aaa; width: 46px; height: 46px;
+            background: rgba(30, 41, 59, 0.8); color: #94a3b8; width: 48px; height: 48px;
             border-radius: 50%; display: flex; align-items: center;
             justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+            border: 1px solid rgba(51, 65, 85, 0.5);
         }
-        .btn-attach:hover { background: #1a4a8a; color: white; }
+        .btn-attach:hover { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
         .btn-mic {
-            background: #28a745; color: white; width: 46px; height: 46px;
-            border-radius: 50%; display: flex; align-items: center;
+            background: linear-gradient(135deg, #059669, #10b981); color: white;
+            width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center;
             justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
-        .btn-mic.recording { background: #dc3545; animation: pulse 1s infinite; }
-        @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);} }
+        .btn-mic.recording { background: linear-gradient(135deg, #dc2626, #ef4444); animation: pulse 1s infinite; box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5); }
+        @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.08);} }
         .btn-audio {
-            background: #ffc107; color: #333; padding: 5px 12px;
-            border-radius: 6px; font-size: 0.8rem; margin-top: 6px; border: none;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1e293b;
+            padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; margin-top: 8px; border: none; font-weight: 600;
         }
         .directions-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px;
         }
         .dir-btn {
-            padding: 20px; background: #0f3460; border: 1px solid #1a4a8a;
-            border-radius: 12px; color: white; text-align: center; cursor: pointer;
-            transition: all 0.3s; font-size: 1rem;
+            padding: 22px 16px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 14px; color: white; text-align: center; cursor: pointer;
+            transition: all 0.3s ease; font-size: 0.95rem;
         }
-        .dir-btn:hover { background: #e94560; border-color: #e94560; }
-        .dir-btn .icon { font-size: 1.8rem; display: block; margin-bottom: 8px; }
-        .loading { display: none; text-align: center; padding: 16px; color: #e94560; }
+        .dir-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); border-color: rgba(99, 102, 241, 0.5); }
+        .dir-btn .icon { font-size: 2rem; display: block; margin-bottom: 10px; }
+        .loading { display: none; text-align: center; padding: 20px; color: #818cf8; }
         .loading.show { display: block; }
         .spinner { animation: spin 1s linear infinite; display: inline-block; }
         @keyframes spin { to { transform: rotate(360deg); } }
         /* CHAT LAYOUT WITH SIDEBAR */
-        .chat-layout { display: flex; gap: 15px; }
+        .chat-layout { display: flex; gap: 16px; }
         .chat-sidebar {
-            width: 220px; flex-shrink: 0; background: #0f1a2e;
-            border-radius: 12px; border: 1px solid #0f3460; padding: 12px;
+            width: 230px; flex-shrink: 0; background: rgba(15, 23, 42, 0.7);
+            border-radius: 14px; border: 1px solid rgba(51, 65, 85, 0.4); padding: 14px;
             max-height: 580px; overflow-y: auto;
         }
-        .chat-sidebar h3 { color: #e94560; font-size: 0.9rem; margin-bottom: 10px; }
+        .chat-sidebar h3 { color: #a5b4fc; font-size: 0.85rem; margin-bottom: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
         .chat-sidebar .new-chat-btn {
-            width: 100%; padding: 10px; background: #e94560; color: white;
-            border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
-            font-weight: 600; margin-bottom: 12px;
+            width: 100%; padding: 11px; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 0.85rem;
+            font-weight: 600; margin-bottom: 14px; box-shadow: 0 3px 10px rgba(99, 102, 241, 0.3);
         }
-        .chat-sidebar .new-chat-btn:hover { background: #d63851; }
+        .chat-sidebar .new-chat-btn:hover { transform: translateY(-1px); }
         .session-item {
-            padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 6px;
-            background: #16213e; border: 1px solid transparent; transition: all 0.2s;
-            font-size: 0.85rem; color: #ccc; white-space: nowrap;
-            overflow: hidden; text-overflow: ellipsis;
+            padding: 11px 12px; border-radius: 10px; cursor: pointer; margin-bottom: 6px;
+            background: rgba(30, 41, 59, 0.5); border: 1px solid transparent; transition: all 0.2s;
+            font-size: 0.84rem; color: #94a3b8; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis; position: relative;
         }
-        .session-item:hover { border-color: #0f3460; background: #1a2a4a; }
-        .session-item.active { border-color: #e94560; background: #1a2a4a; color: white; }
-        .session-item .session-date { font-size: 0.7rem; color: #666; display: block; margin-top: 3px; }
+        .session-item:hover { border-color: rgba(99, 102, 241, 0.3); background: rgba(99, 102, 241, 0.08); }
+        .session-item.active { border-color: #6366f1; background: rgba(99, 102, 241, 0.12); color: #e2e8f0; }
+        .session-item .session-date { font-size: 0.7rem; color: #475569; display: block; margin-top: 3px; }
         .session-item .delete-session-btn {
             position: absolute; top: 6px; right: 6px; font-size: 0.75rem;
             opacity: 0; transition: opacity 0.2s; cursor: pointer;
-            background: #3a1a1a; border-radius: 4px; padding: 2px 5px;
+            background: rgba(239, 68, 68, 0.2); border-radius: 4px; padding: 2px 5px;
         }
         .session-item:hover .delete-session-btn { opacity: 1; }
         /* Custom confirm modal */
         .confirm-modal-overlay {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+            z-index: 9999; justify-content: center; align-items: center;
         }
         .confirm-modal-overlay.show { display: flex; }
         .confirm-modal {
-            background: #16213e; border: 1px solid #0f3460; border-radius: 12px;
-            padding: 30px; text-align: center; max-width: 340px; width: 90%;
+            background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(51, 65, 85, 0.6);
+            border-radius: 16px; padding: 32px; text-align: center; max-width: 360px; width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
         }
-        .confirm-modal p { color: #eee; font-size: 1.05rem; margin-bottom: 20px; }
+        .confirm-modal p { color: #e2e8f0; font-size: 1.1rem; margin-bottom: 24px; font-weight: 500; }
         .confirm-modal-btns { display: flex; gap: 12px; justify-content: center; }
-        .confirm-modal-btns button {
-            padding: 10px 22px; border: none; border-radius: 8px; font-size: 0.95rem;
-            font-weight: 600; cursor: pointer;
-        }
-        .confirm-modal-btns .btn-cancel { background: #0f3460; color: #aaa; }
-        .confirm-modal-btns .btn-cancel:hover { background: #1a4a8a; color: white; }
-        .confirm-modal-btns .btn-confirm-delete { background: #dc3545; color: white; }
-        .confirm-modal-btns .btn-confirm-delete:hover { background: #c82333; }
+        .confirm-modal-btns button { padding: 11px 24px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        .confirm-modal-btns .btn-cancel { background: rgba(51, 65, 85, 0.8); color: #94a3b8; }
+        .confirm-modal-btns .btn-cancel:hover { background: rgba(71, 85, 105, 0.8); color: white; }
+        .confirm-modal-btns .btn-confirm-delete { background: linear-gradient(135deg, #dc2626, #ef4444); color: white; }
+        .confirm-modal-btns .btn-confirm-delete:hover { box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); }
         .chat-main { flex: 1; min-width: 0; }
         .chat-history {
-            max-height: 450px; overflow-y: auto; margin-bottom: 15px; padding: 10px;
+            max-height: 450px; overflow-y: auto; margin-bottom: 16px; padding: 12px;
+            scrollbar-width: thin; scrollbar-color: #334155 transparent;
         }
         .chat-msg {
-            padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;
-            max-width: 85%; line-height: 1.5;
+            padding: 14px 18px; border-radius: 16px; margin-bottom: 12px;
+            max-width: 85%; line-height: 1.6; font-size: 0.95rem;
         }
-        .chat-msg.user { background: #0f3460; margin-left: auto; text-align: right; }
-        .chat-msg.bot { background: #2a2a4a; }
-        .chat-msg .lang-info { color: #888; font-size: 0.8rem; margin-top: 5px; display: block; }
-        .chat-msg img { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 8px; }
+        .chat-msg.user {
+            background: linear-gradient(135deg, #4338ca, #6366f1);
+            margin-left: auto; text-align: right; color: white; border-bottom-right-radius: 4px;
+        }
+        .chat-msg.bot {
+            background: rgba(51, 65, 85, 0.5); border: 1px solid rgba(71, 85, 105, 0.4);
+            border-bottom-left-radius: 4px;
+        }
+        .chat-msg .lang-info { color: #64748b; font-size: 0.8rem; margin-top: 6px; display: block; }
+        .chat-msg img { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 8px; }
         .response-box {
-            background: #1a1a2e; border: 1px solid #0f3460; border-radius: 8px;
-            padding: 16px; margin-top: 15px; line-height: 1.6;
+            background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 12px; padding: 18px; margin-top: 16px; line-height: 1.7;
         }
         /* CHECK-IN STYLES */
         #checkinVideo {
-            width: 100%; max-width: 400px; border-radius: 12px;
-            border: 2px solid #0f3460; display: block; margin: 0 auto 15px; background: #000;
+            width: 100%; max-width: 420px; border-radius: 16px;
+            border: 2px solid rgba(99, 102, 241, 0.3); display: block;
+            margin: 0 auto 18px; background: #000; box-shadow: 0 8px 30px rgba(0,0,0,0.3);
         }
         #checkinCanvas { display: none; }
         .checkin-status {
-            text-align: center; padding: 15px; border-radius: 8px; margin-top: 15px; font-size: 1.1rem;
+            text-align: center; padding: 18px; border-radius: 12px; margin-top: 18px; font-size: 1.05rem;
         }
-        .checkin-status.success { background: #1a3a2a; border: 1px solid #28a745; color: #6fdc8c; }
-        .checkin-status.info { background: #1a2a3a; border: 1px solid #0f3460; color: #aaa; }
-        .checkin-status.error { background: #3a1a1a; border: 1px solid #dc3545; color: #ff6b6b; }
+        .checkin-status.success { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+        .checkin-status.info { background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.3); color: #a5b4fc; }
+        .checkin-status.error { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; }
         .registration-form {
-            margin-top: 20px; padding: 20px; background: #1a1a2e;
-            border: 1px solid #0f3460; border-radius: 12px;
+            margin-top: 24px; padding: 24px; background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(51, 65, 85, 0.4); border-radius: 16px;
         }
-        .registration-form h3 { color: #e94560; margin-bottom: 15px; }
-        .registration-form p { color: #aaa; margin-bottom: 15px; font-size: 0.9rem; }
+        .registration-form h3 { color: #a5b4fc; margin-bottom: 16px; font-weight: 600; }
+        .registration-form p { color: #94a3b8; margin-bottom: 16px; font-size: 0.9rem; }
         .captured-face {
             width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
-            border: 3px solid #e94560; display: block; margin: 0 auto 15px;
+            border: 3px solid #6366f1; display: block; margin: 0 auto 18px;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
         }
         .id-upload-area {
-            border: 2px dashed #0f3460; border-radius: 12px; padding: 30px;
+            border: 2px dashed rgba(99, 102, 241, 0.3); border-radius: 14px; padding: 32px;
             text-align: center; cursor: pointer; transition: all 0.3s; margin-bottom: 15px;
         }
-        .id-upload-area:hover { border-color: #e94560; background: #1a2a3a; }
-        .id-upload-area .icon { font-size: 2rem; margin-bottom: 8px; }
-        .id-preview { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 10px; }
+        .id-upload-area:hover { border-color: #6366f1; background: rgba(99, 102, 241, 0.05); }
+        .id-upload-area .icon { font-size: 2.2rem; margin-bottom: 10px; }
+        .id-preview { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 10px; }
         @media (max-width: 700px) {
             .chat-layout { flex-direction: column; }
             .chat-sidebar { width: 100%; max-height: 150px; }
+            .header h1 { font-size: 1.8rem; }
+            .container { padding: 16px 12px; }
         }
+        /* Theme toggle button */
+        .header { position: relative; }
+        .theme-toggle {
+            position: absolute; top: 16px; right: 20px;
+            width: 42px; height: 42px; border-radius: 50%;
+            background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3);
+            cursor: pointer; font-size: 1.2rem; display: flex; align-items: center;
+            justify-content: center; transition: all 0.3s; padding: 0;
+        }
+        .theme-toggle:hover { background: rgba(99, 102, 241, 0.3); transform: rotate(20deg); }
+        /* LIGHT THEME */
+        body.light {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #f8fafc 100%);
+            color: #1e293b;
+        }
+        body.light .header {
+            background: rgba(255, 255, 255, 0.95); border-bottom-color: rgba(99, 102, 241, 0.15);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        body.light .header h1 { color: #4f46e5; }
+        body.light .header p { color: #64748b; }
+        body.light .theme-toggle { background: rgba(99, 102, 241, 0.1); border-color: rgba(99, 102, 241, 0.2); }
+        body.light .tabs { background: rgba(255, 255, 255, 0.8); border-bottom-color: #e2e8f0; }
+        body.light .tab-btn { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        body.light .tab-btn.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border-color: transparent; }
+        body.light .card {
+            background: rgba(255, 255, 255, 0.8); border-color: #e2e8f0;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        }
+        body.light .card h2 { color: #4f46e5; }
+        body.light input[type="text"] {
+            background: #f8fafc; border-color: #e2e8f0; color: #1e293b;
+        }
+        body.light input[type="text"]::placeholder { color: #94a3b8; }
+        body.light .chat-sidebar { background: #f8fafc; border-color: #e2e8f0; }
+        body.light .chat-sidebar h3 { color: #4f46e5; }
+        body.light .session-item { background: #f1f5f9; color: #475569; }
+        body.light .session-item.active { background: rgba(99, 102, 241, 0.1); border-color: #6366f1; color: #1e293b; }
+        body.light .chat-msg.user { background: linear-gradient(135deg, #6366f1, #818cf8); color: white; }
+        body.light .chat-msg.bot { background: #f1f5f9; border-color: #e2e8f0; color: #1e293b; }
+        body.light .dir-btn { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
+        body.light .dir-btn:hover { background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.4); }
+        body.light .btn-attach { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; }
+        body.light .checkin-status.success { background: rgba(16, 185, 129, 0.08); color: #059669; }
+        body.light .checkin-status.info { background: rgba(99, 102, 241, 0.06); color: #4f46e5; }
+        body.light .checkin-status.error { background: rgba(239, 68, 68, 0.06); color: #dc2626; }
+        body.light .registration-form { background: #f8fafc; border-color: #e2e8f0; }
+        body.light .registration-form h3 { color: #4f46e5; }
+        body.light .registration-form p { color: #64748b; }
+        body.light .id-upload-area { border-color: #e2e8f0; }
+        body.light .id-upload-area:hover { border-color: #6366f1; background: rgba(99, 102, 241, 0.03); }
+        body.light .response-box { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
+        body.light .confirm-modal { background: rgba(255,255,255,0.97); border-color: #e2e8f0; }
+        body.light .confirm-modal p { color: #1e293b; }
+        body.light #checkinVideo { border-color: rgba(99, 102, 241, 0.2); }
+        body.light .loading { color: #6366f1; }
     </style>
 </head>
 <body>
     <div class="header">
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">☀️</button>
         <h1>🏥 ARIA</h1>
         <p>AI Healthcare Assistant — Mothobi Healthcare Group</p>
     </div>
@@ -205,7 +277,7 @@
     <div class="tabs" id="mainTabs" style="display:none;">
         <button class="tab-btn active" id="tabChat" onclick="switchTab('chat', this)">💬 Chat</button>
         <button class="tab-btn" id="tabDirections" onclick="switchTab('directions', this)">🧭 Directions</button>
-        <button class="tab-btn" style="background:#dc3545;color:white;" onclick="logout()">🚪 Logout</button>
+        <button class="tab-btn" id="tabProfile" onclick="switchTab('profile', this)">� Profile</button>
     </div>
 
     <div class="container">
@@ -428,6 +500,20 @@
                 <div id="directionsResult"></div>
             </div>
         </div>
+
+        <!-- PROFILE SECTION -->
+        <div id="profile-section" class="section">
+            <div class="card" style="text-align:center;">
+                <div id="profileAvatar" style="width:100px; height:100px; border-radius:50%; background:linear-gradient(135deg, #6366f1, #8b5cf6); margin:0 auto 20px; display:flex; align-items:center; justify-content:center; font-size:2.5rem; box-shadow:0 6px 20px rgba(99,102,241,0.3);">👤</div>
+                <h2 style="margin-bottom:24px;">Patient Profile</h2>
+                <div id="profileDetails" style="text-align:left; max-width:400px; margin:0 auto;">
+                    <!-- Filled dynamically -->
+                </div>
+                <div style="margin-top:32px; padding-top:24px; border-top:1px solid rgba(51,65,85,0.4);">
+                    <button onclick="logout()" style="background:linear-gradient(135deg, #dc2626, #ef4444); color:white; padding:14px 32px; border-radius:10px; font-size:1rem; font-weight:600; border:none; cursor:pointer; box-shadow:0 4px 15px rgba(239,68,68,0.3); transition:all 0.3s;">🚪 Logout</button>
+                </div>
+            </div>
+        </div>
     </div>
     <!-- Delete confirmation modal -->
     <div class="confirm-modal-overlay" id="deleteModal">
@@ -454,6 +540,24 @@
         let pendingDeleteId = null;
 
         // ========== HELPERS ==========
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.getElementById('themeToggle');
+            body.classList.toggle('light');
+            const isLight = body.classList.contains('light');
+            btn.textContent = isLight ? '🌙' : '☀️';
+            localStorage.setItem('aria_theme', isLight ? 'light' : 'dark');
+        }
+
+        // Restore saved theme
+        (function() {
+            const saved = localStorage.getItem('aria_theme');
+            if (saved === 'light') {
+                document.body.classList.add('light');
+                document.getElementById('themeToggle').textContent = '🌙';
+            }
+        })();
+
         function fileToBase64(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -768,6 +872,29 @@
             document.getElementById('registerLoading').classList.remove('show');
         }
         // ========== UNLOCK TABS ==========
+        function renderProfile() {
+            if (!currentPatient) return;
+            const container = document.getElementById('profileDetails');
+            const fields = [
+                { label: 'Full Name', value: currentPatient.full_name, icon: '👤' },
+                { label: 'ID Number', value: currentPatient.id_number, icon: '🪪' },
+                { label: 'Date of Birth', value: currentPatient.dob || currentPatient.date_of_birth, icon: '🎂' },
+                { label: 'Gender', value: currentPatient.gender, icon: '⚧️' },
+                { label: 'Patient ID', value: currentPatient.patient_id, icon: '🏥' },
+            ];
+            container.innerHTML = fields
+                .filter(f => f.value)
+                .map(f => `
+                    <div style="display:flex; align-items:center; gap:12px; padding:14px 16px; margin-bottom:10px; background:rgba(15,23,42,0.4); border-radius:10px; border:1px solid rgba(51,65,85,0.3);">
+                        <span style="font-size:1.3rem;">${f.icon}</span>
+                        <div>
+                            <span style="font-size:0.75rem; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">${f.label}</span>
+                            <p style="color:#e2e8f0; font-size:1rem; font-weight:500; margin-top:2px;">${f.value}</p>
+                        </div>
+                    </div>
+                `).join('');
+        }
+
         function unlockTabs() {
             // Hide check-in, show main tabs
             document.getElementById('checkin-section').classList.remove('active');
@@ -801,6 +928,7 @@
                 `<div class="chat-msg bot">👋 Welcome, ${currentPatient.full_name}! How can I help you today?</div>`;
             saveSessions();
             renderSessionsList();
+            renderProfile();
             // Show chat section
             document.getElementById('chat-section').classList.add('active');
             document.getElementById('tabChat').classList.add('active');
@@ -843,6 +971,7 @@
                 }
                 document.getElementById('chat-section').classList.add('active');
                 document.getElementById('tabChat').classList.add('active');
+                renderProfile();
                 // No need for camera when already logged in
             } else {
                 // Not logged in: show only check-in page

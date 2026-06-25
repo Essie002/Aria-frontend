@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARIA - AI Healthcare Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+        }
+        .header {
+            background: #16213e;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid #0f3460;
+        }
+        .header h1 { color: #e94560; font-size: 2rem; }
+        .header p { color: #aaa; margin-top: 5px; }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            background: #16213e;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            background: #0f3460;
+            color: #aaa;
+            transition: all 0.3s;
+        }
+        .tab-btn.active { background: #e94560; color: white; }
+        .tab-btn:hover { background: #e94560; color: white; }
+        .tab-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .tab-btn:disabled:hover { background: #0f3460; color: #aaa; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid #0f3460;
+        }
+        .card h2 { color: #e94560; margin-bottom: 15px; font-size: 1.3rem; }
+        .input-group { display: flex; gap: 8px; align-items: center; }
+        input[type="text"] {
+            flex: 1; padding: 14px; border: 1px solid #0f3460;
+            border-radius: 8px; background: #1a1a2e; color: white; font-size: 1rem;
+        }
+        input[type="text"]::placeholder { color: #666; }
+        button {
+            padding: 14px 20px; border: none; border-radius: 8px;
+            cursor: pointer; font-size: 1rem; font-weight: 600; transition: all 0.3s;
+        }
+        .btn-primary { background: #e94560; color: white; }
+        .btn-primary:hover { background: #d63851; }
+        .btn-attach {
+            background: #0f3460; color: #aaa; width: 46px; height: 46px;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+        }
+        .btn-attach:hover { background: #1a4a8a; color: white; }
+        .btn-mic {
+            background: #28a745; color: white; width: 46px; height: 46px;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+        }
+        .btn-mic.recording { background: #dc3545; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);} }
+        .btn-audio {
+            background: #ffc107; color: #333; padding: 5px 12px;
+            border-radius: 6px; font-size: 0.8rem; margin-top: 6px; border: none;
+        }
+        .directions-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;
+        }
+        .dir-btn {
+            padding: 20px; background: #0f3460; border: 1px solid #1a4a8a;
+            border-radius: 12px; color: white; text-align: center; cursor: pointer;
+            transition: all 0.3s; font-size: 1rem;
+        }
+        .dir-btn:hover { background: #e94560; border-color: #e94560; }
+        .dir-btn .icon { font-size: 1.8rem; display: block; margin-bottom: 8px; }
+        .loading { display: none; text-align: center; padding: 16px; color: #e94560; }
+        .loading.show { display: block; }
+        .spinner { animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        /* CHAT LAYOUT WITH SIDEBAR */
+        .chat-layout { display: flex; gap: 15px; }
+        .chat-sidebar {
+            width: 220px; flex-shrink: 0; background: #0f1a2e;
+            border-radius: 12px; border: 1px solid #0f3460; padding: 12px;
+            max-height: 580px; overflow-y: auto;
+        }
+        .chat-sidebar h3 { color: #e94560; font-size: 0.9rem; margin-bottom: 10px; }
+        .chat-sidebar .new-chat-btn {
+            width: 100%; padding: 10px; background: #e94560; color: white;
+            border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+            font-weight: 600; margin-bottom: 12px;
+        }
+        .chat-sidebar .new-chat-btn:hover { background: #d63851; }
+        .session-item {
+            padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 6px;
+            background: #16213e; border: 1px solid transparent; transition: all 0.2s;
+            font-size: 0.85rem; color: #ccc; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        .session-item:hover { border-color: #0f3460; background: #1a2a4a; }
+        .session-item.active { border-color: #e94560; background: #1a2a4a; color: white; }
+        .session-item .session-date { font-size: 0.7rem; color: #666; display: block; margin-top: 3px; }
+        .session-item .delete-session-btn {
+            position: absolute; top: 6px; right: 6px; font-size: 0.75rem;
+            opacity: 0; transition: opacity 0.2s; cursor: pointer;
+            background: #3a1a1a; border-radius: 4px; padding: 2px 5px;
+        }
+        .session-item:hover .delete-session-btn { opacity: 1; }
+        /* Custom confirm modal */
+        .confirm-modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center;
+        }
+        .confirm-modal-overlay.show { display: flex; }
+        .confirm-modal {
+            background: #16213e; border: 1px solid #0f3460; border-radius: 12px;
+            padding: 30px; text-align: center; max-width: 340px; width: 90%;
+        }
+        .confirm-modal p { color: #eee; font-size: 1.05rem; margin-bottom: 20px; }
+        .confirm-modal-btns { display: flex; gap: 12px; justify-content: center; }
+        .confirm-modal-btns button {
+            padding: 10px 22px; border: none; border-radius: 8px; font-size: 0.95rem;
+            font-weight: 600; cursor: pointer;
+        }
+        .confirm-modal-btns .btn-cancel { background: #0f3460; color: #aaa; }
+        .confirm-modal-btns .btn-cancel:hover { background: #1a4a8a; color: white; }
+        .confirm-modal-btns .btn-confirm-delete { background: #dc3545; color: white; }
+        .confirm-modal-btns .btn-confirm-delete:hover { background: #c82333; }
+        .chat-main { flex: 1; min-width: 0; }
+        .chat-history {
+            max-height: 450px; overflow-y: auto; margin-bottom: 15px; padding: 10px;
+        }
+        .chat-msg {
+            padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;
+            max-width: 85%; line-height: 1.5;
+        }
+        .chat-msg.user { background: #0f3460; margin-left: auto; text-align: right; }
+        .chat-msg.bot { background: #2a2a4a; }
+        .chat-msg .lang-info { color: #888; font-size: 0.8rem; margin-top: 5px; display: block; }
+        .chat-msg img { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 8px; }
+        .response-box {
+            background: #1a1a2e; border: 1px solid #0f3460; border-radius: 8px;
+            padding: 16px; margin-top: 15px; line-height: 1.6;
+        }
+        /* CHECK-IN STYLES */
+        #checkinVideo {
+            width: 100%; max-width: 400px; border-radius: 12px;
+            border: 2px solid #0f3460; display: block; margin: 0 auto 15px; background: #000;
+        }
+        #checkinCanvas { display: none; }
+        .checkin-status {
+            text-align: center; padding: 15px; border-radius: 8px; margin-top: 15px; font-size: 1.1rem;
+        }
+        .checkin-status.success { background: #1a3a2a; border: 1px solid #28a745; color: #6fdc8c; }
+        .checkin-status.info { background: #1a2a3a; border: 1px solid #0f3460; color: #aaa; }
+        .checkin-status.error { background: #3a1a1a; border: 1px solid #dc3545; color: #ff6b6b; }
+        .registration-form {
+            margin-top: 20px; padding: 20px; background: #1a1a2e;
+            border: 1px solid #0f3460; border-radius: 12px;
+        }
+        .registration-form h3 { color: #e94560; margin-bottom: 15px; }
+        .registration-form p { color: #aaa; margin-bottom: 15px; font-size: 0.9rem; }
+        .captured-face {
+            width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+            border: 3px solid #e94560; display: block; margin: 0 auto 15px;
+        }
+        .id-upload-area {
+            border: 2px dashed #0f3460; border-radius: 12px; padding: 30px;
+            text-align: center; cursor: pointer; transition: all 0.3s; margin-bottom: 15px;
+        }
+        .id-upload-area:hover { border-color: #e94560; background: #1a2a3a; }
+        .id-upload-area .icon { font-size: 2rem; margin-bottom: 8px; }
+        .id-preview { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 10px; }
+        @media (max-width: 700px) {
+            .chat-layout { flex-direction: column; }
+            .chat-sidebar { width: 100%; max-height: 150px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 ARIA</h1>
+        <p>AI Healthcare Assistant — Mothobi Healthcare Group</p>
+    </div>
+
+    <div class="tabs" id="mainTabs" style="display:none;">
+        <button class="tab-btn active" id="tabChat" onclick="switchTab('chat', this)">💬 Chat</button>
+        <button class="tab-btn" id="tabDirections" onclick="switchTab('directions', this)">🧭 Directions</button>
+        <button class="tab-btn" style="background:#dc3545;color:white;" onclick="logout()">🚪 Logout</button>
+    </div>
+
+    <div class="container">
+        <!-- CHECK-IN SECTION -->
+        <div id="checkin-section" class="section active">
+            <div class="card">
+                <h2>👤 Patient Check-In</h2>
+                <p style="color:#888; margin-bottom:15px;">Look at the camera so we can identify you.</p>
+                <video id="checkinVideo" autoplay playsinline></video>
+                <canvas id="checkinCanvas"></canvas>
+                <div style="text-align:center;">
+                    <button class="btn-primary" id="scanFaceBtn" onclick="scanFace()">📸 Scan My Face</button>
+                </div>
+                <div class="loading" id="checkinLoading"><span class="spinner">⏳</span> Identifying...</div>
+                <div id="checkinResult"></div>
+                <div id="registrationForm" style="display:none;">
+                    <div class="registration-form">
+                        <h3>📋 New Patient Registration</h3>
+                        <p>We don't recognise you yet. Please upload or take a photo of your ID document to register.</p>
+                        <img id="capturedFacePreview" class="captured-face" alt="Your face">
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:15px;">
+                            <div class="id-upload-area" style="flex:1; min-width:140px;" onclick="document.getElementById('idDocInput').click()">
+                                <div class="icon">🪪</div>
+                                <p>📁 Upload ID document</p>
+                            </div>
+                            <div class="id-upload-area" style="flex:1; min-width:140px;" onclick="openIdCamera()">
+                                <div class="icon">📸</div>
+                                <p>Take a photo of ID</p>
+                            </div>
+                        </div>
+                        <input type="file" id="idDocInput" accept="image/jpeg,image/png" style="display:none" onchange="previewIdDoc(event)">
+                        <input type="file" id="idDocCapture" accept="image/*" capture="environment" style="display:none" onchange="previewIdDoc(event)">
+                        <!-- ID camera capture area -->
+                        <div id="idCameraArea" style="display:none; margin-bottom:15px;">
+                            <video id="idCameraVideo" autoplay playsinline style="width:100%; max-width:400px; border-radius:12px; border:2px solid #e94560; display:block; margin:0 auto 10px; background:#000;"></video>
+                            <canvas id="idCameraCanvas" style="display:none;"></canvas>
+                            <div style="text-align:center;">
+                                <button class="btn-primary" onclick="snapIdPhoto()">📸 Capture</button>
+                                <button style="background:#0f3460; color:#aaa; padding:14px 20px; border:none; border-radius:8px; cursor:pointer; margin-left:8px;" onclick="closeIdCamera()">✖ Cancel</button>
+                            </div>
+                        </div>
+                        <!-- ID preview -->
+                        <div id="idPreviewContainer" style="display:none; text-align:center; margin-bottom:15px;">
+                            <img id="idDocPreview" class="id-preview" style="max-width:100%; max-height:200px; border-radius:8px;">
+                            <p style="color:#6fdc8c; margin-top:8px; font-size:0.85rem;">✅ ID document captured</p>
+                        </div>
+                        <div style="text-align:center;">
+                            <button class="btn-primary" id="registerBtn" onclick="registerPatient()" disabled>✅ Register Me</button>
+                        </div>
+                        <div class="loading" id="registerLoading"><span class="spinner">⏳</span> Registering...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- CHAT SECTION WITH SIDEBAR -->
+        <div id="chat-section" class="section">
+            <div class="card">
+                <h2>💬 Talk to ARIA</h2>
+                <div class="chat-layout">
+                    <!-- Sidebar: chat sessions list -->
+                    <div class="chat-sidebar">
+                        <button class="new-chat-btn" onclick="startNewSession()">+ New Chat</button>
+                        <h3>History</h3>
+                        <div id="sessionsList"></div>
+                    </div>
+                    <!-- Main chat area -->
+                    <div class="chat-main">
+                        <div class="chat-history" id="chatHistory">
+                            <div class="chat-msg bot">👋 Hello! I'm ARIA, your healthcare assistant. How can I help you today?</div>
+                        </div>
+                        <div class="loading" id="chatLoading"><span class="spinner">⏳</span> ARIA is thinking...</div>
+                        <div class="input-group">
+                            <button class="btn-attach" onclick="document.getElementById('fileInput').click()" title="Upload image">📎</button>
+                            <input type="file" id="fileInput" accept="image/jpeg,image/png" style="display:none" onchange="handleImageInChat(event)">
+                            <input type="text" id="chatInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter')sendChat(false)">
+                            <button class="btn-mic" id="micBtn" onclick="toggleMic()" title="Voice input">🎤</button>
+                            <button class="btn-primary" onclick="sendChat(false)">Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIRECTIONS SECTION -->
+        <div id="directions-section" class="section">
+            <div class="card">
+                <h2>🧭 Clinic Directions</h2>
+                <p style="color:#888; margin-bottom:15px;">Tap a destination to see the route highlighted on the map.</p>
+
+                <!-- HOSPITAL MAP BLUEPRINT -->
+                <div style="background:#0a0f1e; border-radius:16px; padding:20px; border:1px solid #1a3a5a; margin-bottom:20px;">
+                    <svg viewBox="0 0 700 500" style="width:100%; height:auto; display:block;">
+                        <!-- Background -->
+                        <rect width="700" height="500" fill="#0a0f1e"/>
+
+                        <!-- Building outline -->
+                        <rect x="30" y="20" width="640" height="460" fill="none" stroke="#1a3a5a" stroke-width="1.5" rx="10"/>
+
+                        <!-- Main corridor (horizontal) -->
+                        <rect x="60" y="230" width="580" height="40" fill="#111d2e" rx="4"/>
+                        <text x="350" y="255" text-anchor="middle" fill="#334" font-size="10" letter-spacing="3">CORRIDOR</text>
+
+                        <!-- ROOMS - spread out, no overlap -->
+
+                        <!-- Pharmacy (far left) -->
+                        <rect x="70" y="100" width="150" height="100" fill="#16213e" stroke="#9b59b6" stroke-width="2.5" rx="8"/>
+                        <text x="145" y="145" text-anchor="middle" fill="#9b59b6" font-size="13" font-weight="bold">💊 PHARMACY</text>
+                        <text x="145" y="170" text-anchor="middle" fill="#556" font-size="10">2nd door on right</text>
+
+                        <!-- Reception (center bottom) -->
+                        <rect x="250" y="300" width="200" height="90" fill="#16213e" stroke="#28a745" stroke-width="2.5" rx="8"/>
+                        <text x="350" y="345" text-anchor="middle" fill="#28a745" font-size="13" font-weight="bold">🏢 RECEPTION</text>
+                        <text x="350" y="370" text-anchor="middle" fill="#556" font-size="10">Front Desk</text>
+
+                        <!-- Laboratory (far right) -->
+                        <rect x="480" y="100" width="150" height="100" fill="#16213e" stroke="#e67e22" stroke-width="2.5" rx="8"/>
+                        <text x="555" y="145" text-anchor="middle" fill="#e67e22" font-size="13" font-weight="bold">🔬 LABORATORY</text>
+                        <text x="555" y="170" text-anchor="middle" fill="#556" font-size="10">Last door on left</text>
+
+                        <!-- Doctor (center top) -->
+                        <rect x="275" y="50" width="150" height="90" fill="#16213e" stroke="#3498db" stroke-width="2.5" rx="8"/>
+                        <text x="350" y="90" text-anchor="middle" fill="#3498db" font-size="13" font-weight="bold">👨‍⚕️ DOCTOR</text>
+                        <text x="350" y="115" text-anchor="middle" fill="#556" font-size="10">2nd Floor ↑</text>
+
+                        <!-- Exit (center very bottom) -->
+                        <rect x="300" y="430" width="100" height="40" fill="#16213e" stroke="#2ecc71" stroke-width="2.5" rx="8"/>
+                        <text x="350" y="455" text-anchor="middle" fill="#2ecc71" font-size="12" font-weight="bold">🚪 EXIT</text>
+
+                        <!-- Stairs indicator (small, right of reception) -->
+                        <rect x="480" y="305" width="80" height="50" fill="#111d2e" stroke="#3498db" stroke-width="1" rx="4" stroke-dasharray="4"/>
+                        <text x="520" y="335" text-anchor="middle" fill="#3498db" font-size="10">🪜 Stairs ↑</text>
+
+                        <!-- DIRECTION PATHS - clean, non-overlapping -->
+
+                        <!-- Pharmacy path (purple): entrance up to corridor, left to pharmacy -->
+                        <path id="pathPharmacy" d="M 350 430 L 350 395 L 350 270 L 145 270 L 145 200"
+                              fill="none" stroke="#9b59b6" stroke-width="4" stroke-dasharray="10,5" stroke-linecap="round" opacity="0.2"/>
+
+                        <!-- Lab path (orange): entrance up to corridor, right to lab -->
+                        <path id="pathLab" d="M 350 430 L 350 395 L 350 270 L 555 270 L 555 200"
+                              fill="none" stroke="#e67e22" stroke-width="4" stroke-dasharray="10,5" stroke-linecap="round" opacity="0.2"/>
+
+                        <!-- Doctor path (blue): entrance to reception, right to stairs, up -->
+                        <path id="pathDoctor" d="M 350 430 L 350 395 L 450 345 L 520 345 L 520 270 L 350 270 L 350 140"
+                              fill="none" stroke="#3498db" stroke-width="4" stroke-dasharray="10,5" stroke-linecap="round" opacity="0.2"/>
+
+                        <!-- Reception path (green): straight ahead -->
+                        <path id="pathReception" d="M 350 430 L 350 395"
+                              fill="none" stroke="#28a745" stroke-width="4" stroke-dasharray="10,5" stroke-linecap="round" opacity="0.2"/>
+
+                        <!-- Exit path (emerald): to door -->
+                        <path id="pathExit" d="M 350 300 L 350 430"
+                              fill="none" stroke="#2ecc71" stroke-width="4" stroke-dasharray="10,5" stroke-linecap="round" opacity="0.2"/>
+
+                        <!-- YOU ARE HERE marker -->
+                        <circle cx="350" cy="430" r="10" fill="#e94560" stroke="white" stroke-width="2"/>
+                        <circle cx="350" cy="430" r="15" fill="none" stroke="#e94560" stroke-width="1" opacity="0.5"/>
+                        <text x="350" y="478" text-anchor="middle" fill="#e94560" font-size="10" font-weight="bold">📍 YOU ARE HERE</text>
+                    </svg>
+                </div>
+
+                <!-- Destination buttons with color coding -->
+                <div class="directions-grid">
+                    <div class="dir-btn" onclick="highlightPath('pharmacy')" style="border-color:#9b59b6;">
+                        <span class="icon">💊</span>
+                        <span style="color:#9b59b6; font-weight:bold;">Pharmacy</span>
+                    </div>
+                    <div class="dir-btn" onclick="highlightPath('laboratory')" style="border-color:#e67e22;">
+                        <span class="icon">🔬</span>
+                        <span style="color:#e67e22; font-weight:bold;">Laboratory</span>
+                    </div>
+                    <div class="dir-btn" onclick="highlightPath('doctor')" style="border-color:#3498db;">
+                        <span class="icon">👨‍⚕️</span>
+                        <span style="color:#3498db; font-weight:bold;">Doctor</span>
+                    </div>
+                    <div class="dir-btn" onclick="highlightPath('reception')" style="border-color:#28a745;">
+                        <span class="icon">🏢</span>
+                        <span style="color:#28a745; font-weight:bold;">Reception</span>
+                    </div>
+                    <div class="dir-btn" onclick="highlightPath('exit')" style="border-color:#2ecc71;">
+                        <span class="icon">🚪</span>
+                        <span style="color:#2ecc71; font-weight:bold;">Exit</span>
+                    </div>
+                </div>
+
+                <!-- COLOR LEGEND with icons for illiterate users -->
+                <div style="background:#0a0f1e; border-radius:12px; padding:16px; margin-top:16px; border:1px solid #1a3a5a;">
+                    <p style="color:#888; font-size:0.85rem; margin-bottom:12px; text-align:center; font-weight:600;">🗺️ Map Legend / Color Guide</p>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:24px; height:24px; background:#9b59b6; border-radius:4px;"></div>
+                            <span style="font-size:1.2rem;">💊</span>
+                            <span style="color:#9b59b6; font-size:0.85rem;">Pharmacy</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:24px; height:24px; background:#e67e22; border-radius:4px;"></div>
+                            <span style="font-size:1.2rem;">🔬</span>
+                            <span style="color:#e67e22; font-size:0.85rem;">Laboratory</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:24px; height:24px; background:#3498db; border-radius:4px;"></div>
+                            <span style="font-size:1.2rem;">👨‍⚕️</span>
+                            <span style="color:#3498db; font-size:0.85rem;">Doctor</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:24px; height:24px; background:#28a745; border-radius:4px;"></div>
+                            <span style="font-size:1.2rem;">🏢</span>
+                            <span style="color:#28a745; font-size:0.85rem;">Reception</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:24px; height:24px; background:#2ecc71; border-radius:4px;"></div>
+                            <span style="font-size:1.2rem;">🚪</span>
+                            <span style="color:#2ecc71; font-size:0.85rem;">Exit</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text directions result -->
+                <div class="loading" id="dirLoading"><span class="spinner">⏳</span> Getting directions...</div>
+                <div id="directionsResult"></div>
+            </div>
+        </div>
+    </div>
+    <!-- Delete confirmation modal -->
+    <div class="confirm-modal-overlay" id="deleteModal">
+        <div class="confirm-modal">
+            <p>🗑️ Delete this conversation?</p>
+            <div class="confirm-modal-btns">
+                <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn-confirm-delete" onclick="confirmDeleteSession()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://0z7jmdndda.execute-api.us-east-1.amazonaws.com/prod';
+        let conversationHistory = [];
+        let currentAudio = null;
+        let lastScanResults = null;
+        let currentPatient = null;
+        let capturedFaceBase64 = null;
+        let idDocBase64 = null;
+        let cameraStream = null;
+        let currentSessionId = null;
+        let sessions = []; // Array of { id, title, date, history[], html }
+        let pendingDeleteId = null;
+
+        // ========== HELPERS ==========
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+
+        // ========== TAB SWITCHING ==========
+        function switchTab(tab, btn) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab + '-section').classList.add('active');
+            if (btn) btn.classList.add('active');
+        }
+
+        // ========== CAMERA ==========
+        async function startCamera() {
+            const video = document.getElementById('checkinVideo');
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: 640, height: 480 }
+                });
+                video.srcObject = cameraStream;
+            } catch (err) {
+                document.getElementById('checkinResult').innerHTML =
+                    '<div class="checkin-status error">❌ Camera access denied. Please allow camera permissions.</div>';
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+        }
+        // ========== SESSION MANAGEMENT ==========
+        function getStorageKey() {
+            return currentPatient ? `aria_sessions_${currentPatient.patient_id}` : null;
+        }
+
+        function loadSessions() {
+            const key = getStorageKey();
+            if (!key) return;
+            const saved = localStorage.getItem(key);
+            sessions = saved ? JSON.parse(saved) : [];
+            renderSessionsList();
+        }
+
+        function saveSessions() {
+            const key = getStorageKey();
+            if (!key) return;
+            // Save current session state before persisting
+            if (currentSessionId) {
+                const session = sessions.find(s => s.id === currentSessionId);
+                if (session) {
+                    session.history = conversationHistory;
+                    session.html = document.getElementById('chatHistory').innerHTML;
+                    session.lastUpdated = Date.now();
+                }
+            }
+            // Sort by most recently updated
+            sessions.sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
+            localStorage.setItem(key, JSON.stringify(sessions));
+            renderSessionsList();
+        }
+
+        function startNewSession() {
+            // Save current session first
+            saveSessions();
+            // Create new session with language preference
+            const preferredLang = getPreferredLanguage();
+            const langContext = preferredLang && preferredLang !== 'en'
+                ? ` The patient prefers communicating in ${preferredLang.toUpperCase()}. Please respond in ${preferredLang.toUpperCase()} by default.`
+                : '';
+            const newSession = {
+                id: generateId(),
+                title: 'New conversation',
+                date: new Date().toLocaleDateString(),
+                lastUpdated: Date.now(),
+                history: currentPatient ? [
+                    { role: 'user', content: `[Context: Patient identified as ${currentPatient.full_name}, ID: ${currentPatient.id_number}. Personalize responses.${langContext}]` },
+                    { role: 'assistant', content: `Understood. I'll personalize responses for ${currentPatient.full_name}.` }
+                ] : [],
+                html: ''
+            };
+            sessions.unshift(newSession);
+            switchToSession(newSession.id);
+            // Add welcome message
+            const welcomeName = currentPatient ? currentPatient.full_name : '';
+            addMessage(`👋 Hi${welcomeName ? ' ' + welcomeName : ''}! Starting a new conversation. How can I help?`, 'bot');
+            saveSessions();
+        }
+
+        function switchToSession(sessionId) {
+            // Save current session before switching
+            if (currentSessionId) {
+                const current = sessions.find(s => s.id === currentSessionId);
+                if (current) {
+                    current.history = conversationHistory;
+                    current.html = document.getElementById('chatHistory').innerHTML;
+                }
+            }
+            // Load target session
+            const session = sessions.find(s => s.id === sessionId);
+            if (!session) return;
+            currentSessionId = sessionId;
+            conversationHistory = session.history || [];
+            document.getElementById('chatHistory').innerHTML = session.html ||
+                '<div class="chat-msg bot">👋 Hello! I\'m ARIA, your healthcare assistant. How can I help you today?</div>';
+            renderSessionsList();
+            saveSessions();
+        }
+
+        function renderSessionsList() {
+            const container = document.getElementById('sessionsList');
+            container.innerHTML = sessions.map(s => `
+                <div class="session-item ${s.id === currentSessionId ? 'active' : ''}"
+                     onclick="switchToSession('${s.id}')" style="position:relative;">
+                    ${s.title}
+                    <span class="session-date">${s.date}</span>
+                    <span class="delete-session-btn" onclick="event.stopPropagation(); deleteSession('${s.id}')" title="Delete conversation">🗑️</span>
+                </div>
+            `).join('');
+        }
+
+        function deleteSession(sessionId) {
+            // Show custom modal instead of browser confirm
+            pendingDeleteId = sessionId;
+            document.getElementById('deleteModal').classList.add('show');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('show');
+            pendingDeleteId = null;
+        }
+
+        function confirmDeleteSession() {
+            const sessionId = pendingDeleteId;
+            closeDeleteModal();
+            if (!sessionId) return;
+            sessions = sessions.filter(s => s.id !== sessionId);
+            // If we deleted the active session, switch to another or start fresh
+            if (currentSessionId === sessionId) {
+                if (sessions.length > 0) {
+                    switchToSession(sessions[0].id);
+                } else {
+                    startNewSession();
+                    return;
+                }
+            }
+            saveSessions();
+            renderSessionsList();
+        }
+
+        function updateSessionTitle(text) {
+            const session = sessions.find(s => s.id === currentSessionId);
+            if (session && session.title === 'New conversation') {
+                session.title = text.substring(0, 30) + (text.length > 30 ? '...' : '');
+                renderSessionsList();
+            }
+        }
+        // ========== FACE SCAN ==========
+        async function scanFace() {
+            const video = document.getElementById('checkinVideo');
+            const canvas = document.getElementById('checkinCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            capturedFaceBase64 = dataUrl.split(',')[1];
+
+            document.getElementById('scanFaceBtn').disabled = true;
+            document.getElementById('checkinLoading').classList.add('show');
+            document.getElementById('checkinResult').innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_URL}/identify-patient`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: capturedFaceBase64 })
+                });
+                const data = await response.json();
+
+                if (data.matched) {
+                    currentPatient = data.patient;
+                    document.getElementById('checkinResult').innerHTML =
+                        `<div class="checkin-status success">
+                            ✅ Welcome back, <strong>${data.patient.full_name}</strong>!<br>
+                            <span style="font-size:0.85rem; color:#aaa;">Confidence: ${data.confidence}%</span>
+                        </div>`;
+                    setTimeout(() => { unlockTabs(); }, 1500);
+                } else {
+                    document.getElementById('checkinResult').innerHTML =
+                        '<div class="checkin-status info">🆕 We don\'t have you on file yet. Please register below.</div>';
+                    document.getElementById('registrationForm').style.display = 'block';
+                    document.getElementById('capturedFacePreview').src = dataUrl;
+                }
+            } catch (error) {
+                document.getElementById('checkinResult').innerHTML =
+                    '<div class="checkin-status error">❌ Error scanning face. Please try again.</div>';
+                console.error(error);
+            }
+            document.getElementById('checkinLoading').classList.remove('show');
+            document.getElementById('scanFaceBtn').disabled = false;
+        }
+        // ========== ID DOC & REGISTRATION ==========
+        let idCameraStream = null;
+
+        function openIdCamera() {
+            const area = document.getElementById('idCameraArea');
+            const video = document.getElementById('idCameraVideo');
+            area.style.display = 'block';
+            navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment', width: 640, height: 480 }
+            }).then(stream => {
+                idCameraStream = stream;
+                video.srcObject = stream;
+            }).catch(err => {
+                // Fallback: use file input with capture attribute
+                area.style.display = 'none';
+                document.getElementById('idDocCapture').click();
+            });
+        }
+
+        function closeIdCamera() {
+            if (idCameraStream) {
+                idCameraStream.getTracks().forEach(t => t.stop());
+                idCameraStream = null;
+            }
+            document.getElementById('idCameraArea').style.display = 'none';
+        }
+
+        async function snapIdPhoto() {
+            const video = document.getElementById('idCameraVideo');
+            const canvas = document.getElementById('idCameraCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            idDocBase64 = dataUrl.split(',')[1];
+            // Show preview
+            const preview = document.getElementById('idDocPreview');
+            preview.src = dataUrl;
+            document.getElementById('idPreviewContainer').style.display = 'block';
+            document.getElementById('registerBtn').disabled = false;
+            // Close camera
+            closeIdCamera();
+        }
+
+        function captureIdPhoto() {
+            document.getElementById('idDocCapture').click();
+        }
+
+        async function previewIdDoc(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            idDocBase64 = await fileToBase64(file);
+            const preview = document.getElementById('idDocPreview');
+            preview.src = URL.createObjectURL(file);
+            document.getElementById('idPreviewContainer').style.display = 'block';
+            document.getElementById('registerBtn').disabled = false;
+        }
+
+        async function registerPatient() {
+            if (!capturedFaceBase64 || !idDocBase64) {
+                alert('Please ensure your face was captured and an ID document is uploaded.');
+                return;
+            }
+            document.getElementById('registerBtn').disabled = true;
+            document.getElementById('registerLoading').classList.add('show');
+
+            try {
+                const response = await fetch(`${API_URL}/register-patient`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ face_image: capturedFaceBase64, id_doc_image: idDocBase64 })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    currentPatient = data.patient;
+                    document.getElementById('registrationForm').style.display = 'none';
+                    document.getElementById('checkinResult').innerHTML =
+                        `<div class="checkin-status success">
+                            ✅ Registration complete!<br>
+                            <strong>Name:</strong> ${data.patient.full_name}<br>
+                            <strong>ID:</strong> ${data.patient.id_number || 'Extracted'}<br>
+                            ${data.patient.dob ? '<strong>DOB:</strong> ' + data.patient.dob + '<br>' : ''}
+                            ${data.patient.gender ? '<strong>Gender:</strong> ' + data.patient.gender + '<br>' : ''}
+                            <span style="font-size:0.85rem; color:#aaa;">Switching to chat...</span>
+                        </div>`;
+                    setTimeout(() => { unlockTabs(); }, 2000);
+                } else {
+                    document.getElementById('checkinResult').innerHTML =
+                        `<div class="checkin-status error">❌ ${data.error || 'Registration failed.'}</div>`;
+                    document.getElementById('registerBtn').disabled = false;
+                }
+            } catch (error) {
+                document.getElementById('checkinResult').innerHTML =
+                    '<div class="checkin-status error">❌ Error during registration.</div>';
+                document.getElementById('registerBtn').disabled = false;
+                console.error(error);
+            }
+            document.getElementById('registerLoading').classList.remove('show');
+        }
+        // ========== UNLOCK TABS ==========
+        function unlockTabs() {
+            // Hide check-in, show main tabs
+            document.getElementById('checkin-section').classList.remove('active');
+            document.getElementById('mainTabs').style.display = 'flex';
+            // Persist session in localStorage so it survives refresh
+            localStorage.setItem('aria_current_patient', JSON.stringify(currentPatient));
+            // Stop camera since we're done with check-in
+            stopCamera();
+            // Load existing sessions for this patient
+            loadSessions();
+            // Always start a new session on each check-in
+            const preferredLang = getPreferredLanguage();
+            const langContext = preferredLang && preferredLang !== 'en'
+                ? ` The patient prefers communicating in ${preferredLang.toUpperCase()}. Please respond in ${preferredLang.toUpperCase()} by default.`
+                : '';
+            const newSession = {
+                id: generateId(),
+                title: 'New conversation',
+                date: new Date().toLocaleDateString(),
+                lastUpdated: Date.now(),
+                history: [
+                    { role: 'user', content: `[Context: Patient identified as ${currentPatient.full_name}, ID: ${currentPatient.id_number}. Personalize responses.${langContext}]` },
+                    { role: 'assistant', content: `Understood. I'll personalize responses for ${currentPatient.full_name}.` }
+                ],
+                html: ''
+            };
+            sessions.unshift(newSession);
+            currentSessionId = newSession.id;
+            conversationHistory = newSession.history;
+            document.getElementById('chatHistory').innerHTML =
+                `<div class="chat-msg bot">👋 Welcome, ${currentPatient.full_name}! How can I help you today?</div>`;
+            saveSessions();
+            renderSessionsList();
+            // Show chat section
+            document.getElementById('chat-section').classList.add('active');
+            document.getElementById('tabChat').classList.add('active');
+        }
+
+        // ========== LOGOUT ==========
+        function logout() {
+            // Save current session
+            saveSessions();
+            // Clear active session from localStorage
+            localStorage.removeItem('aria_current_patient');
+            currentPatient = null;
+            currentSessionId = null;
+            sessions = [];
+            conversationHistory = [];
+            // Hide tabs, show check-in
+            document.getElementById('mainTabs').style.display = 'none';
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('checkin-section').classList.add('active');
+            document.getElementById('checkinResult').innerHTML = '';
+            document.getElementById('registrationForm').style.display = 'none';
+            // Restart camera
+            startCamera();
+        }
+
+        // ========== RESTORE SESSION ON REFRESH ==========
+        function restoreSession() {
+            const savedPatient = localStorage.getItem('aria_current_patient');
+            if (savedPatient) {
+                currentPatient = JSON.parse(savedPatient);
+                // Hide check-in, show tabs
+                document.getElementById('checkin-section').classList.remove('active');
+                document.getElementById('mainTabs').style.display = 'flex';
+                // Load sessions and show most recent
+                loadSessions();
+                if (sessions.length > 0) {
+                    switchToSession(sessions[0].id);
+                } else {
+                    startNewSession();
+                }
+                document.getElementById('chat-section').classList.add('active');
+                document.getElementById('tabChat').classList.add('active');
+                // No need for camera when already logged in
+            } else {
+                // Not logged in: show only check-in page
+                startCamera();
+            }
+        }
+
+        // ========== LANGUAGE TRACKING ==========
+        function getPreferredLanguage() {
+            const key = currentPatient ? `aria_langs_${currentPatient.patient_id}` : null;
+            if (!key) return null;
+            const langs = JSON.parse(localStorage.getItem(key) || '{}');
+            // Find the most frequently used language
+            let topLang = null;
+            let topCount = 0;
+            for (const [lang, count] of Object.entries(langs)) {
+                if (count > topCount) { topLang = lang; topCount = count; }
+            }
+            return topLang;
+        }
+
+        function trackLanguage(lang) {
+            if (!lang || !currentPatient) return;
+            const key = `aria_langs_${currentPatient.patient_id}`;
+            const langs = JSON.parse(localStorage.getItem(key) || '{}');
+            langs[lang] = (langs[lang] || 0) + 1;
+            localStorage.setItem(key, JSON.stringify(langs));
+        }
+
+        // ========== CHAT MESSAGES ==========
+        function formatResponse(text) {
+            // Convert markdown-style formatting to HTML for structured output
+            let html = text;
+            // Convert **bold** to <strong>
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // Convert numbered lists (1. item, 2. item)
+            html = html.replace(/^(\d+)\.\s+(.+)$/gm, '<li style="margin-left:16px; margin-bottom:4px;"><strong>$1.</strong> $2</li>');
+            // Convert bullet points (- item or • item)
+            html = html.replace(/^[-•]\s+(.+)$/gm, '<li style="margin-left:16px; margin-bottom:4px;">$1</li>');
+            // Wrap consecutive <li> items in <ol> or <ul>
+            html = html.replace(/((<li[^>]*>.*?<\/li>\s*)+)/g, '<ul style="list-style:none; padding:0; margin:8px 0;">$1</ul>');
+            // Convert line breaks to <br> (but not inside lists)
+            html = html.replace(/\n/g, '<br>');
+            // Clean up double <br> from list conversion
+            html = html.replace(/<br>\s*<ul/g, '<ul');
+            html = html.replace(/<\/ul>\s*<br>/g, '</ul>');
+            return html;
+        }
+
+        function addMessage(html, sender) {
+            const history = document.getElementById('chatHistory');
+            const msg = document.createElement('div');
+            msg.className = `chat-msg ${sender}`;
+            msg.innerHTML = html;
+            history.appendChild(msg);
+            history.scrollTop = history.scrollHeight;
+        }
+        // ========== SEND TEXT CHAT ==========
+        async function sendChat(isVoice) {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+            updateSessionTitle(text);
+            document.getElementById('chatLoading').classList.add('show');
+
+            try {
+                const response = await fetch(`${API_URL}/conversation`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: text,
+                        history: conversationHistory,
+                        voice: isVoice
+                    })
+                });
+                const data = await response.json();
+                const responseText = data.response_text || data.response_english || 'No response received.';
+
+                conversationHistory.push({ role: 'user', content: data.english_translation || text });
+                conversationHistory.push({ role: 'assistant', content: data.response_english || responseText });
+
+                let html = formatResponse(responseText);
+                if (data.input_language && data.input_language !== 'en') {
+                    html += `<span class="lang-info">🌍 ${data.input_language.toUpperCase()}</span>`;
+                }
+                // Track language usage
+                if (data.input_language) {
+                    trackLanguage(data.input_language);
+                }
+                if (isVoice && data.audio_base64) {
+                    html += `<br><button class="btn-audio" onclick="toggleAudio(this)" data-audio="${data.audio_base64}">🔊 Playing...</button>`;
+                    playAudio(data.audio_base64);
+                }
+                addMessage(html, 'bot');
+
+            } catch (error) {
+                addMessage('❌ Error connecting to ARIA. Please try again.', 'bot');
+                console.error(error);
+            }
+            document.getElementById('chatLoading').classList.remove('show');
+            saveSessions();
+        }
+        // ========== IMAGE UPLOAD IN CHAT ==========
+        async function handleImageInChat(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            event.target.value = '';
+
+            const imageUrl = URL.createObjectURL(file);
+            addMessage(`<img src="${imageUrl}" alt="Uploaded"><br><span style="color:#888;font-size:0.85rem;">📷 Scanning document...</span>`, 'user');
+            document.getElementById('chatLoading').classList.add('show');
+
+            try {
+                const base64 = await fileToBase64(file);
+                const visionResp = await fetch(`${API_URL}/vision`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64 })
+                });
+                const visionData = await visionResp.json();
+
+                let contextForChat = 'Image analysis results: ';
+                if (visionData.extracted_text && visionData.extracted_text.length > 0) {
+                    contextForChat += 'Text in image: ' + visionData.extracted_text.join(', ') + '. ';
+                }
+                if (visionData.labels && visionData.labels.length > 0) {
+                    contextForChat += 'Objects detected: ' + visionData.labels.map(l => l.name).join(', ') + '. ';
+                }
+
+                addMessage('✅ Document received! You can now ask me questions about it.', 'bot');
+                conversationHistory.push({ role: 'user', content: 'I uploaded an image/document for analysis.' });
+                conversationHistory.push({ role: 'assistant', content: contextForChat });
+                lastScanResults = contextForChat;
+
+            } catch (error) {
+                addMessage('❌ Error scanning image. Please try again.', 'bot');
+                console.error(error);
+            }
+            document.getElementById('chatLoading').classList.remove('show');
+            saveSessions();
+        }
+        // ========== VOICE INPUT ==========
+        let recognition = null;
+        let isRecording = false;
+
+        function toggleMic() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('Voice input not supported in this browser. Use Chrome.');
+                return;
+            }
+            const micBtn = document.getElementById('micBtn');
+            if (isRecording) {
+                recognition.stop();
+                micBtn.classList.remove('recording');
+                micBtn.textContent = '🎤';
+                isRecording = false;
+            } else {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                let finalTranscript = '';
+                recognition.onresult = (event) => {
+                    let interim = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript + ' ';
+                        } else {
+                            interim += event.results[i][0].transcript;
+                        }
+                    }
+                    document.getElementById('chatInput').value = finalTranscript + interim;
+                };
+                recognition.onend = () => {
+                    micBtn.classList.remove('recording');
+                    micBtn.textContent = '🎤';
+                    isRecording = false;
+                    // Send when user stops recording (if there's text)
+                    const text = document.getElementById('chatInput').value.trim();
+                    if (text) {
+                        sendChat(true);
+                    }
+                };
+                finalTranscript = '';
+                recognition.start();
+                micBtn.classList.add('recording');
+                micBtn.textContent = '⏹️';
+                isRecording = true;
+            }
+        }
+
+        // ========== AUDIO ==========
+        function playAudio(base64) {
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+            currentAudio = new Audio('data:audio/mp3;base64,' + base64);
+            currentAudio.play().catch(e => console.log('Audio blocked:', e));
+        }
+
+        function toggleAudio(btn) {
+            const base64 = btn.getAttribute('data-audio');
+            if (currentAudio && !currentAudio.paused) {
+                currentAudio.pause();
+                btn.textContent = '▶️ Play response';
+            } else {
+                if (!currentAudio || currentAudio.ended) {
+                    currentAudio = new Audio('data:audio/mp3;base64,' + base64);
+                }
+                currentAudio.play();
+                btn.textContent = '⏸️ Pause';
+            }
+        }
+
+        // ========== DIRECTIONS ==========
+        function highlightPath(destination) {
+            // Reset all paths to dim
+            const paths = ['pathPharmacy', 'pathLab', 'pathDoctor', 'pathReception', 'pathExit'];
+            paths.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.setAttribute('opacity', '0.15');
+            });
+
+            // Highlight selected path
+            const pathMap = {
+                'pharmacy': 'pathPharmacy',
+                'laboratory': 'pathLab',
+                'doctor': 'pathDoctor',
+                'reception': 'pathReception',
+                'exit': 'pathExit'
+            };
+            const activeId = pathMap[destination];
+            if (activeId) {
+                const el = document.getElementById(activeId);
+                if (el) {
+                    el.setAttribute('opacity', '1');
+                    el.setAttribute('stroke-width', '4');
+                    // Animate it
+                    el.style.transition = 'all 0.3s';
+                }
+            }
+
+            // Also fetch text directions from API
+            getDirections(destination);
+        }
+
+        async function getDirections(destination) {
+            document.getElementById('dirLoading').classList.add('show');
+            document.getElementById('directionsResult').innerHTML = '';
+            try {
+                const response = await fetch(`${API_URL}/conversation`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: `Where is the ${destination}?`, history: [], voice: false })
+                });
+                const data = await response.json();
+                document.getElementById('directionsResult').innerHTML = `<div class="response-box">
+                    <h3 style="color:#e94560;">📍 ${destination.charAt(0).toUpperCase() + destination.slice(1)}:</h3>
+                    <div style="margin-top:10px;">${formatResponse(data.response_text || data.response_english)}</div>
+                </div>`;
+            } catch (error) {
+                docuenecccgccrtvclelbifvbtvtbbnlbfticliuhifrbuki
+                ment.getElementById('directionsResult').innerHTML = '<div class="response-box">❌ Error getting directions.</div>';
+            }
+            document.getElementById('dirLoading').classList.remove('show');
+        }
+
+        // ========== INIT ==========
+        window.addEventListener('load', () => { restoreSession(); });
+    </script>
+</body>
+</html>
